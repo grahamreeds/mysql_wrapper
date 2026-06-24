@@ -89,7 +89,7 @@ public:
     }
 
     /** @brief Return true when the transaction is still active. */
-    bool active() const
+    [[nodiscard]] bool active() const
     {
         return active_;
     }

@@ -36,31 +36,31 @@ public:
     }
 
     /** @brief Return the wrapper operation that failed. */
-    const std::string &operation() const noexcept
+    [[nodiscard]] const std::string &operation() const noexcept
     {
         return operation_;
     }
 
     /** @brief Return the numeric MySQL error code. */
-    unsigned int error_code() const noexcept
+    [[nodiscard]] unsigned int error_code() const noexcept
     {
         return error_code_;
     }
 
     /** @brief Return the MySQL SQLSTATE value. */
-    const std::string &sql_state() const noexcept
+    [[nodiscard]] const std::string &sql_state() const noexcept
     {
         return sql_state_;
     }
 
     /** @brief Return the server-provided error text. */
-    const std::string &error_text() const noexcept
+    [[nodiscard]] const std::string &error_text() const noexcept
     {
         return error_text_;
     }
 
     /** @brief Return the SQL text associated with the failure, if any. */
-    const std::string &sql() const noexcept
+    [[nodiscard]] const std::string &sql() const noexcept
     {
         return sql_;
     }
@@ -75,12 +75,14 @@ public:
                                            MYSQL *conn,
                                            const std::string &sql = {})
     {
-        return mysql_exception(
+        return
+        {
             operation,
             conn ? mysql_errno(conn) : 0,
             conn ? mysql_sqlstate(conn) : "HY000",
             conn ? mysql_error(conn) : "MySQL connection is null",
-            sql);
+            sql
+        };
     }
 
     /**
@@ -93,12 +95,14 @@ public:
                                           MYSQL_STMT *stmt,
                                           const std::string &sql = {})
     {
-        return mysql_exception(
+        return
+        {
             operation,
             stmt ? mysql_stmt_errno(stmt) : 0,
             stmt ? mysql_stmt_sqlstate(stmt) : "HY000",
             stmt ? mysql_stmt_error(stmt) : "MySQL statement is null",
-            sql);
+            sql
+        };
     }
 
 private:

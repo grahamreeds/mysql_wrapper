@@ -73,10 +73,10 @@ public:
     void flush();
 
     /** @brief Return the number of rows currently buffered. */
-    std::size_t size() const;
+    [[nodiscard]] std::size_t size() const;
 
     /** @brief Return true when no rows are currently buffered. */
-    bool empty() const;
+    [[nodiscard]] bool empty() const;
 
 private:
     mysql &db_;

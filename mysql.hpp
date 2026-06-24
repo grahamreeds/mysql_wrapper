@@ -106,6 +106,61 @@ public:
     }
 
     /**
+     * @brief Discards the current result set and all pending result sets on the connection.
+     *
+     * Intended for clearing a connection after a multi-statement query (or stored procedure
+     * call) so it can be reused, without the caller needing to fetch any of the data.
+     *
+     * For each result set, this either frees it (if it produced rows, e.g. from a @c SELECT)
+     * or confirms it correctly produced no result set (e.g. from an @c INSERT, @c UPDATE, or
+     * @c DELETE) before advancing to the next one via @c mysql_next_result(). Iteration stops
+     * once there are no more result sets.
+     *
+     * @throws mysql_exception If @c mysql_store_result() fails on any result set, or if
+     *         @c mysql_next_result() reports an error while advancing to the next result set.
+     *
+     * @note If an exception is thrown, draining stops immediately and any result sets not
+     *       yet processed remain pending on the connection. The connection should not be
+     *       reused without further error handling in that case.
+     */
+    void discard()
+    {
+        MYSQL_RES *res = mysql_store_result(conn_);
+        if (!res)
+        {
+            if (mysql_field_count(conn_) != 0)
+            {
+                throw mysql_exception::from_connection("mysql_store_result() failed", conn_);
+            }
+        }
+        else
+        {
+            mysql_free_result(res);
+        }
+
+        int rc = 0;
+        while ((rc = mysql_next_result(conn_)) == 0)
+        {
+            MYSQL_RES *res = mysql_store_result(conn_);
+            if (!res)
+            {
+                if (mysql_field_count(conn_) != 0)
+                {
+                    throw mysql_exception::from_connection("mysql_store_result() failed", conn_);
+                }
+                continue;
+            }
+
+            mysql_free_result(res);
+        }
+
+        if (rc > 0)
+        {
+            throw mysql_exception::from_connection("mysql_next_result() failed", conn_);
+        }
+    }
+
+    /**
      * @brief Execute SQL that does not need a result wrapper.
      * @param sql Raw SQL text.
      */
@@ -198,7 +253,7 @@ public:
                              std::size_t max_rows = 1000,
                              std::size_t max_bytes = 1 << 20)
     {
-        return mysql_batch(*this, prefix, max_rows, max_bytes);
+        return { *this, prefix, max_rows, max_bytes };
     }
 
     /** @brief Begin a transaction on the current connection. */
@@ -210,8 +265,9 @@ public:
 
     /** @brief Expose the raw MySQL connection handle. */
     MYSQL *native() { return conn_; }
+
     /** @brief Expose the raw MySQL connection handle. */
-    const MYSQL *native() const { return conn_; }
+    [[nodiscard]] const MYSQL *native() const { return conn_; }
 
 private:
     MYSQL *conn_{nullptr};

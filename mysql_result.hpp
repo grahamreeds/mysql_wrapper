@@ -83,6 +83,7 @@ public:
             if constexpr (std::is_same_v<T, std::string>) { return std::string(val); }
             try
             {
+// NOLINTBEGIN(bugprone-branch-clone)
                 if constexpr (std::is_same_v<T, int>) { return std::stoi(val); }
                 else if constexpr (std::is_same_v<T, unsigned int>) { return std::stoul(val); }
                 else if constexpr (std::is_same_v<T, long>) { return std::stol(val); }
@@ -94,6 +95,7 @@ public:
                 else if constexpr (std::is_same_v<T, long double>) { return std::stold(val); }
                 else if constexpr (std::is_same_v<T, bool>) { return std::stoi(val) != 0; }
                 else { static_assert(!sizeof(T), "Unsupported type for get<T>()"); }
+// NOLINTEND(bugprone-branch-clone)
             }
             catch(const std::exception& ex)
             {
@@ -173,9 +175,9 @@ public:
     {
         if (!res_)
         {
-            return row(nullptr, &field_map_);
+            return { nullptr, &field_map_ };
         }
-        return row(mysql_fetch_row(res_), &field_map_);
+        return { mysql_fetch_row(res_), &field_map_ };
     }
 
     /** @brief Return the number of columns in the result set. */

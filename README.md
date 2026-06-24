@@ -110,7 +110,7 @@ ie:
 //  PROBLEMATIC — two separate fetch() calls
 auto row = result.fetch();            // Fetch #1 — just to check existence
 if (!row) { throw ...; }
-while ((row = result.fetch()))        // Fetch #2 onwards — skips first row!
+while (row = result.fetch())        // Fetch #2 onwards — skips first row!
 {
     // First row was already consumed above and is LOST
 }
